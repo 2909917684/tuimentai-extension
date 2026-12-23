@@ -1,0 +1,44 @@
+name: Mirror from Gitee
+
+# Gitee 为主仓库，本 GitHub 仓库作为自动同步的镜像端。
+# 配置：在 GitHub 仓库 Settings → Secrets and variables → Actions 中
+#   - Variables: GITEE_REPO = 你的Gitee用户名/tuimentai-extension
+#   - Secrets（仅私有主仓库需要）: GITEE_TOKEN = Gitee 私人访问令牌
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout mirror repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Sync from Gitee main repository
+        env:
+          GITEE_REPO: ${{ vars.GITEE_REPO }}
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+        run: |
+          set -e
+          if [ -z "$GITEE_REPO" ]; then
+            echo "::error::Missing variable GITEE_REPO (e.g. yourname/tuimentai-extension)"
+            exit 1
+          fi
+          URL="https://gitee.com/${GITEE_REPO}.git"
+          if [ -n "$GITEE_TOKEN" ]; then
+            URL="https://oauth2:${GITEE_TOKEN}@gitee.com/${GITEE_REPO}.git"
+          fi
+          git remote add upstream "$URL"
+          git fetch upstream --prune --tags
+          BRANCH=$(git ls-remote --symref upstream HEAD | awk '/ref:/{sub("refs/heads/","",$2); print $2; exit}')
+          if [ -z "$BRANCH" ]; then BRANCH="main"; fi
+          git reset --hard "upstream/${BRANCH}"
+          git push --force --tags origin "${BRANCH}:main"
