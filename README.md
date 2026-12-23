@@ -57,6 +57,17 @@
 └── README.md
 ```
 
+## 仓库镜像（Gitee 为主，GitHub 为镜像）
+
+本仓库可配置为 **Gitee 主仓库 → GitHub 自动镜像**。`.github/workflows/mirror.yml` 每 6 小时从 Gitee 拉取并强制同步到 GitHub 的 `main` 分支，也支持在 Actions 页面手动触发。
+
+在 GitHub 仓库 **Settings → Secrets and variables → Actions** 中配置：
+
+- Variables：`GITEE_REPO` = `你的Gitee用户名/tuimentai-extension`（必填）
+- Secrets：`GITEE_TOKEN` = Gitee 私人访问令牌（仅当 Gitee 主仓库为私有时需要）
+
+> GitHub 不提供原生的「拉取镜像」设置，因此用 GitHub Actions 定时同步实现等效镜像端；所有正式改动请在 Gitee 主仓库提交，避免双向冲突。
+
 ## 本地开发
 
 无需构建工具与第三方依赖，直接修改源码后在 `chrome://extensions/` 点击「重新加载」即可生效。
