@@ -22,16 +22,25 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Check mirror configuration
+        id: check
+        env:
+          GITEE_REPO: ${{ vars.GITEE_REPO }}
+        run: |
+          if [ -z "$GITEE_REPO" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::GITEE_REPO 未配置，本次镜像同步已跳过；配置后即可自动同步。"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Sync from Gitee main repository
+        if: steps.check.outputs.skip != 'true'
         env:
           GITEE_REPO: ${{ vars.GITEE_REPO }}
           GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
         run: |
           set -e
-          if [ -z "$GITEE_REPO" ]; then
-            echo "::error::Missing variable GITEE_REPO (e.g. yourname/tuimentai-extension)"
-            exit 1
-          fi
           URL="https://gitee.com/${GITEE_REPO}.git"
           if [ -n "$GITEE_TOKEN" ]; then
             URL="https://oauth2:${GITEE_TOKEN}@gitee.com/${GITEE_REPO}.git"
